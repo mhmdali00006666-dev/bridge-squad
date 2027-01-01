@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a1838">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Bridge Squad — Three.js</title>
 <style>
   html,body{margin:0;height:100%;height:100dvh;overflow:hidden;background:#05080f;position:fixed;inset:0;width:100%;
@@ -37,6 +40,11 @@
   #hudD{align-self:flex-start;font-size:.72em;color:#ffe6a8;letter-spacing:.06em;padding:.18em .55em;border-radius:.6em;
     background:rgba(4,14,44,.62);border:.1em solid rgba(255,255,255,.55);text-shadow:0 .1em 0 rgba(0,20,80,.8)}
   #hudD b{color:#fff}
+  #hudE{display:flex;gap:.35em;align-items:center;flex-wrap:wrap}
+  .hudStat{font-size:.7em;color:#fff;padding:.18em .55em;border-radius:.6em;
+    background:rgba(4,14,44,.68);border:.1em solid rgba(255,255,255,.52);
+    text-shadow:0 .1em 0 rgba(0,20,80,.8);letter-spacing:.05em}
+  #hudC{color:#ffe58a;border-color:rgba(255,215,90,.8)}
   #pw{display:flex;gap:.35em;flex-wrap:wrap}
   .pwc{display:flex;align-items:center;gap:.3em;font-size:.68em;padding:.16em .5em;border-radius:.6em;color:#fff;
     background:rgba(6,16,48,.72);border:.1em solid currentColor;text-shadow:0 .1em 0 rgba(0,0,0,.55);letter-spacing:.04em}
@@ -114,6 +122,7 @@
       <div id="bar"><div id="barF"></div><div id="barI">&#128128;</div></div>
     </div>
     <div id="hudD">SQUAD DMG <b>0</b>/s</div>
+    <div id="hudE"><span class="hudStat" id="hudN">SQUAD 1</span><span class="hudStat" id="hudC">COINS 0</span></div>
     <div id="pw"></div>
   </div>
 
