@@ -108,7 +108,7 @@ export function buildWorld(scene, renderer) {
 
   // ---------------- concrete deck
   const deckTex = canvasTex(2048, 2048, (x, w, h) => {
-    x.fillStyle = '#b9bec9'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#454c58'; x.fillRect(0, 0, w, h);
     const cw = w / 3, rh = h / 2;
     // panel tone variation
     for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) {
@@ -162,6 +162,21 @@ export function buildWorld(scene, renderer) {
       x.beginPath(); x.moveTo(12, y); x.lineTo(72, y + 60); x.lineTo(72, y + 124); x.lineTo(12, y + 64); x.fill();
     }
     x.restore();
+    // Broken white lane dividers and continuous road-edge paint.
+    x.save();
+    x.strokeStyle = 'rgba(238,244,250,0.72)';
+    x.lineWidth = 9;
+    x.setLineDash([82, 58]);
+    for (const laneX of [w * 0.25, w * 0.5, w * 0.75]) {
+      x.beginPath(); x.moveTo(laneX, 0); x.lineTo(laneX, h); x.stroke();
+    }
+    x.setLineDash([]);
+    x.lineWidth = 15;
+    x.strokeStyle = 'rgba(255,255,255,0.62)';
+    for (const edgeX of [w * 0.055, w * 0.945]) {
+      x.beginPath(); x.moveTo(edgeX, 0); x.lineTo(edgeX, h); x.stroke();
+    }
+    x.restore();
   }, { repeat: [1, DKL / TILE] });
   const deckMat = std({ map: deckTex, roughness: 0.82, metalness: 0, envMapIntensity: 0.26 });
   const deck = new THREE.Mesh(new THREE.PlaneGeometry(TILE, DKL).rotateX(-Math.PI / 2), deckMat);
@@ -170,8 +185,8 @@ export function buildWorld(scene, renderer) {
   scene.add(deck);
 
   // ---------------- barriers, girder, piers
-  const conc = std({ color: 0xa3a8b6, roughness: 0.8, envMapIntensity: 0.3 });
-  const steel = std({ color: 0x4d5468, roughness: 0.55, metalness: 0.5, envMapIntensity: 0.5 });
+  const conc = std({ color: 0x632b35, roughness: 0.58, metalness: 0.22, envMapIntensity: 0.46 });
+  const steel = std({ color: 0x303b4b, roughness: 0.55, metalness: 0.62, envMapIntensity: 0.6 });
   const pierM = std({ color: 0x5c6276, roughness: 0.85 });
   const prof = [[0, -0.25], [0.78, -0.25], [0.78, 0.2], [0.56, 0.4], [0.44, 0.84], [0.16, 0.84], [0, 0.44]];
   for (const s of [-1, 1]) {
@@ -198,6 +213,57 @@ export function buildWorld(scene, renderer) {
     const c2 = new THREE.Mesh(boxG(15.5, 1.2, 5.5), pierM);
     c2.position.set(0, -2.1, -d); scene.add(c2);
   }
+  // ---------------- red suspension bridge: portal towers, catenary cables and hangers
+  const bridgeRed = std({ color: 0x9b2638, roughness: 0.38, metalness: 0.62, envMapIntensity: 0.8 });
+  const bridgeRedDark = std({ color: 0x4a1a27, roughness: 0.46, metalness: 0.72, envMapIntensity: 0.75 });
+  const cable = (a, b, radius, material, segments = 7) => {
+    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+    const delta = new THREE.Vector3().subVectors(vb, va);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, delta.length(), segments), material);
+    mesh.position.copy(va).add(vb).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
+    mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
+    return mesh;
+  };
+  const towerDs = [-4, 96, 196];
+  for (const d of towerDs) {
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Mesh(boxG(0.42, 13.6, 0.72), bridgeRed);
+      leg.position.set(side * 6.12, 6.8, -d);
+      leg.castShadow = true; leg.receiveShadow = true; scene.add(leg);
+      const foot = new THREE.Mesh(boxG(0.82, 0.7, 1.2), bridgeRedDark);
+      foot.position.set(side * 6.12, 1.05, -d); scene.add(foot);
+      cable([side * 6.12, 2.2, -d - 1.0], [side * 6.12, 11.9, -d + 1.0], 0.12, bridgeRedDark);
+    }
+    const cross = new THREE.Mesh(boxG(13.0, 0.72, 0.82), bridgeRed);
+    cross.position.set(0, 13.05, -d); cross.castShadow = true; scene.add(cross);
+    const crown = new THREE.Mesh(boxG(13.45, 0.22, 1.05), bridgeRedDark);
+    crown.position.set(0, 13.52, -d); scene.add(crown);
+    for (const side of [-1, 1]) {
+      cable([side * 5.95, 1.5, -d - 2.2], [side * 6.0, 12.5, -d], 0.075, bridgeRedDark);
+      cable([side * 6.0, 12.5, -d], [side * 5.95, 1.5, -d + 2.2], 0.075, bridgeRedDark);
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (let span = 0; span < towerDs.length - 1; span++) {
+      const d0 = towerDs[span], d1 = towerDs[span + 1];
+      const points = [];
+      for (let j = 0; j <= 24; j++) {
+        const t = j / 24, d = d0 + (d1 - d0) * t;
+        const y = 13.3 - Math.sin(Math.PI * t) * 3.25;
+        points.push(new THREE.Vector3(side * 6.12, y, -d));
+      }
+      const curve = new THREE.CatmullRomCurve3(points);
+      const mainCable = new THREE.Mesh(new THREE.TubeGeometry(curve, 72, 0.105, 8, false), bridgeRedDark);
+      mainCable.castShadow = true; scene.add(mainCable);
+      for (let j = 1; j < 14; j++) {
+        const t = j / 14, d = d0 + (d1 - d0) * t;
+        const topY = 13.3 - Math.sin(Math.PI * t) * 3.25;
+        cable([side * 6.12, 1.22, -d], [side * 6.12, topY, -d], 0.035, bridgeRed);
+      }
+    }
+  }
+
   // reflector studs
   const studMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.9, 0.12) });
   const studs = new THREE.InstancedMesh(boxG(0.2, 0.09, 0.42), studMat, 200);
@@ -361,6 +427,20 @@ export function buildWorld(scene, renderer) {
     }
   }
 
+  // ---------------- dynamic rain, enabled by storm stages
+  const rainCount = 360;
+  const rainPositions = new Float32Array(rainCount * 6);
+  const rainState = [];
+  for (let i = 0; i < rainCount; i++) {
+    rainState.push({ x: (Math.random() - 0.5) * 54, y: 4 + Math.random() * 32, d: 18 + Math.random() * 150, v: 15 + Math.random() * 10 });
+  }
+  const rainGeo = new THREE.BufferGeometry();
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+  const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({
+    color: 0xb7d8f2, transparent: true, opacity: 0.34, depthWrite: false,
+  }));
+  rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+
   // ---------------- fog + background
   scene.fog = new THREE.Fog(0xcfe4f5, 60, 190);
   scene.background = null;
@@ -385,6 +465,7 @@ export function buildWorld(scene, renderer) {
   };
   refs.setTheme = (name) => {
     const t = THEMES[name] || THEMES.day;
+    rain.visible = name === 'storm';
     skyMat.uniforms.top.value.setHex(t.top);
     skyMat.uniforms.mid.value.setHex(t.mid);
     skyMat.uniforms.bot.value.setHex(t.bot);
@@ -398,6 +479,28 @@ export function buildWorld(scene, renderer) {
     hemi.color.setHex(t.hemiSky);
     hemi.groundColor.setHex(t.hemiGround);
     hemi.intensity = t.hemiI;
+  };
+
+  refs.update = (dt, time, playerD = 0) => {
+    waterMat.uniforms.uT.value = time;
+    if (!rain.visible) return;
+    for (let i = 0; i < rainCount; i++) {
+      const r = rainState[i];
+      r.y -= r.v * dt;
+      if (r.y < -1) {
+        r.y = 17 + Math.random() * 22;
+        r.x = (Math.random() - 0.5) * 54;
+        r.d = 18 + Math.random() * 150;
+      }
+      const k = i * 6;
+      rainPositions[k] = r.x;
+      rainPositions[k + 1] = r.y;
+      rainPositions[k + 2] = -(playerD + r.d);
+      rainPositions[k + 3] = r.x + 0.16;
+      rainPositions[k + 4] = r.y + 0.9;
+      rainPositions[k + 5] = -(playerD + r.d + 0.18);
+    }
+    rainGeo.attributes.position.needsUpdate = true;
   };
 
   return refs;
