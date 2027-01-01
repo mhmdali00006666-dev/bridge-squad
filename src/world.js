@@ -229,19 +229,19 @@ export function buildWorld(scene, renderer) {
   for (const d of towerDs) {
     for (const side of [-1, 1]) {
       const leg = new THREE.Mesh(boxG(0.42, 13.6, 0.72), bridgeRed);
-      leg.position.set(side * 6.12, 6.8, -d);
+      leg.position.set(side * 7.45, 6.8, -d);
       leg.castShadow = true; leg.receiveShadow = true; scene.add(leg);
       const foot = new THREE.Mesh(boxG(0.82, 0.7, 1.2), bridgeRedDark);
-      foot.position.set(side * 6.12, 1.05, -d); scene.add(foot);
-      cable([side * 6.12, 2.2, -d - 1.0], [side * 6.12, 11.9, -d + 1.0], 0.12, bridgeRedDark);
+      foot.position.set(side * 7.45, 1.05, -d); scene.add(foot);
+      cable([side * 7.45, 2.2, -d - 1.0], [side * 7.45, 11.9, -d + 1.0], 0.12, bridgeRedDark);
     }
-    const cross = new THREE.Mesh(boxG(13.0, 0.72, 0.82), bridgeRed);
+    const cross = new THREE.Mesh(boxG(15.4, 0.72, 0.82), bridgeRed);
     cross.position.set(0, 13.05, -d); cross.castShadow = true; scene.add(cross);
-    const crown = new THREE.Mesh(boxG(13.45, 0.22, 1.05), bridgeRedDark);
+    const crown = new THREE.Mesh(boxG(15.9, 0.22, 1.05), bridgeRedDark);
     crown.position.set(0, 13.52, -d); scene.add(crown);
     for (const side of [-1, 1]) {
-      cable([side * 5.95, 1.5, -d - 2.2], [side * 6.0, 12.5, -d], 0.075, bridgeRedDark);
-      cable([side * 6.0, 12.5, -d], [side * 5.95, 1.5, -d + 2.2], 0.075, bridgeRedDark);
+      cable([side * 7.2, 1.5, -d - 2.2], [side * 7.2, 12.5, -d], 0.075, bridgeRedDark);
+      cable([side * 7.2, 12.5, -d], [side * 7.2, 1.5, -d + 2.2], 0.075, bridgeRedDark);
     }
   }
   for (const side of [-1, 1]) {
@@ -251,7 +251,7 @@ export function buildWorld(scene, renderer) {
       for (let j = 0; j <= 24; j++) {
         const t = j / 24, d = d0 + (d1 - d0) * t;
         const y = 13.3 - Math.sin(Math.PI * t) * 3.25;
-        points.push(new THREE.Vector3(side * 6.12, y, -d));
+        points.push(new THREE.Vector3(side * 7.45, y, -d));
       }
       const curve = new THREE.CatmullRomCurve3(points);
       const mainCable = new THREE.Mesh(new THREE.TubeGeometry(curve, 72, 0.105, 8, false), bridgeRedDark);
@@ -259,7 +259,7 @@ export function buildWorld(scene, renderer) {
       for (let j = 1; j < 14; j++) {
         const t = j / 14, d = d0 + (d1 - d0) * t;
         const topY = 13.3 - Math.sin(Math.PI * t) * 3.25;
-        cable([side * 6.12, 1.22, -d], [side * 6.12, topY, -d], 0.035, bridgeRed);
+        cable([side * 7.45, 1.22, -d], [side * 7.45, topY, -d], 0.035, bridgeRed);
       }
     }
   }
