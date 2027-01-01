@@ -101,41 +101,30 @@ export function soldierParts(P) {
   add(cyl(0.018, 0.018, 0.22, 10), 'metal', [0.19, 0.55, -0.4], [Math.PI / 2, 0, 0], null, armPivot(1));
   add(rb(0.03, 0.032, 0.07, 0.008), 'armorLite', [0.19, 0.6, -0.2], null, null, armPivot(1));
   add(cyl(0.026, 0.026, 0.04, 10), 'glow', [0.19, 0.55, -0.51], [Math.PI / 2, 0, 0], null, armPivot(1));
+  add(rb(0.07, 0.06, 0.16, 0.018), 'metal', [0.19, 0.55, 0.12], null, null, armPivot(1));
+  add(rb(0.07, 0.045, 0.18, 0.012), 'armorLite', [0.19, 0.56, -0.32], null, null, armPivot(1));
+  add(rb(0.055, 0.095, 0.09, 0.01), 'metal', [0.19, 0.47, -0.19], [0.18, 0, 0], null, armPivot(1));
+  add(cyl(0.008, 0.008, 0.12, 6), 'metal', [0.19, 0.62, -0.22], [Math.PI / 2, 0, 0], null, armPivot(1));
+  add(rb(0.045, 0.07, 0.05, 0.01), 'armorLite', [0.19, 0.66, -0.22], null, null, armPivot(1));
+  // Tactical load-bearing vest, utility pouches and reinforced boots.
+  add(rb(0.27, 0.19, 0.075, 0.025), 'pack', [0, 0.59, -0.205]);
+  add(rb(0.30, 0.055, 0.22, 0.018), 'metal', [0, 0.42, 0.0]);
+  for (const s of [-1, 1]) {
+    add(rb(0.09, 0.105, 0.07, 0.015), 'pack', [s * 0.12, 0.55, -0.245]);
+    add(rb(0.085, 0.085, 0.065, 0.012), 'trim', [s * 0.12, 0.45, -0.22]);
+    add(rb(0.12, 0.095, 0.11, 0.022), 'armor', [s * 0.095, 0.25, -0.01]);
+    add(rb(0.15, 0.09, 0.22, 0.025), 'sole', [s * 0.095, 0.075, -0.09]);
+  }
+  add(rb(0.16, 0.11, 0.075, 0.018), 'metal', [-0.18, 0.69, 0.06]);
+  add(cyl(0.012, 0.012, 0.16, 6), 'metal', [-0.2, 0.81, 0.05]);
   return L;
 }
 
 // ------------------------------------------------------------------ enemy parts
 export function enemyParts(P) {
-  const L = [];
-  const add = (geo, key, pos, rot, scl, anim) => L.push({ geo, mat: P[key], key, pos, rot, scl, anim });
-  const legPivot = (s) => ({ pivot: [s * 0.1, 0.45, 0], sign: s });
-  const armPivot = (s) => ({ pivot: [s * 0.235, 0.72, 0], sign: -s * 0.8 });
-
-  for (const s of [-1, 1]) {
-    add(cap(0.068, 0.16, 8), 'suit', [s * 0.1, 0.22, 0.005], null, null, legPivot(s));
-    add(sph(0.115, 10, 8), 'metal', [s * 0.1, 0.055, -0.03], null, [1, 0.7, 1.5], legPivot(s));
-    add(cap(0.058, 0.13, 8), 'armor', [s * 0.255, 0.5, -0.02], [0.14, 0, s * 0.08], null, armPivot(s));
-    add(sph(0.078, 10, 8), 'metal', [s * 0.275, 0.4, -0.06], null, null, armPivot(s));
-  }
-  add(sph(0.2, 12, 8), 'suit', [0, 0.46, 0], null, [1, 0.74, 0.82]);
-  add(cyl(0.178, 0.178, 0.06, 18), 'trim', [0, 0.5, 0]);
-  add(sph(0.05, 10, 8), 'glow', [0, 0.5, -0.168], null, [1.5, 1, 0.7]);
-  add(sph(0.225, 14, 10), 'armor', [0, 0.64, 0], null, [1, 1, 0.82]);
-  add(sph(0.17, 12, 8), 'armorLite', [0, 0.68, -0.12], null, [1, 0.8, 0.45]);
-  for (let i = 0; i < 3; i++) add(cone(0.05, 0.22, 10), 'trim', [0, 0.74 - i * 0.13, 0.19], [-0.75, 0, 0]);
-  for (const s of [-1, 1]) {
-    add(sph(0.105, 10, 8), 'armor', [s * 0.245, 0.73, 0], null, [1, 0.9, 1]);
-    add(cone(0.055, 0.2, 10), 'trim', [s * 0.27, 0.85, 0], [0, 0, -s * 0.45]);
-    add(sph(0.042, 10, 8), 'metal', [s * 0.13, 0.47, -0.11], null, [1, 1.2, 0.7]);
-  }
-  add(cyl(0.055, 0.055, 0.06, 10), 'suit', [0, 0.855, 0]);
-  add(sph(0.092, 12, 8), 'skin', [0, 0.93, -0.014]);
-  add(sph(0.138, 14, 10), 'metal', [0, 0.972, 0.014], null, [1, 0.9, 1]);
-  add(cone(0.055, 0.24, 10), 'trim', [0, 1.115, 0.02]);
-  for (const s of [-1, 1]) add(sph(0.028, 10, 8), 'visor', [s * 0.05, 0.945, -0.112], null, [1, 1, 0.6]);
-  add(sph(0.082, 10, 8), 'armorLite', [0, 0.872, -0.085], null, [1.15, 0.6, 0.8]);
-  for (let i = 0; i < 2; i++) add(cone(0.018, 0.05, 6), 'trim', [-0.03 + i * 0.06, 0.852, -0.115], [Math.PI, 0, 0]);
-  return L;
+  // Enemy infantry use the same readable tactical rig, recoloured through the
+  // enemy palette so they read as opposing soldiers rather than monsters.
+  return soldierParts(P);
 }
 
 // ------------------------------------------------------------------ instanced unit renderer
@@ -375,7 +364,7 @@ export function buildHero() {
 const BOSS_PALS = [
   { skin: 0xe23a32, lite: 0xff7a5c, armor: 0x5b1a22, trim: 0xffc640, cloth: 0x2a1014, eye: 0xffc24a },
   { skin: 0xd92f72, lite: 0xff7fae, armor: 0x47236e, trim: 0xffd24a, cloth: 0x1f1030, eye: 0xffe07a },
-  { skin: 0xc8201c, lite: 0xf2613c, armor: 0x23232e, trim: 0xffb31f, cloth: 0x5a0d14, eye: 0xff8a2a },
+  { skin: 0x3c9b45, lite: 0x8bdc68, armor: 0x244b2c, trim: 0xffd34e, cloth: 0x193222, eye: 0xffed5d },
 ];
 
 export function buildBoss(kind) {
@@ -424,8 +413,8 @@ export function buildBoss(kind) {
     // rib cage bumps
     for (let r = 0; r < 3; r++) add(body, sph(0.095), lite, s * 0.2, 2.14 - r * 0.25 + Y, 0.68 - r * 0.02);
   }
-  // back spikes
-  for (let i = 0; i < 4; i++) add(body, cone(0.12, 0.5, 8), bone, 0, 3.05 - i * 0.42 + Y, -0.9 - i * 0.02, 1, 1, 1, -1.25, 0, 0);
+  // Back spikes remain on the fantasy mid-bosses; the final green rider has a road helmet.
+  if (kind !== 2) for (let i = 0; i < 4; i++) add(body, cone(0.12, 0.5, 8), bone, 0, 3.05 - i * 0.42 + Y, -0.9 - i * 0.02, 1, 1, 1, -1.25, 0, 0);
   // collar
   add(body, tor(0.62, 0.15, 20, 8), armor, 0, 2.56 + Y, 0.02, 1.7, 1.7, 1.5, Math.PI / 2 - 0.25, 0.62, 0);
   add(body, sph(0.31, 16, 12), skin, 0, 3.12 + Y, -0.05, 2, 1.15, 1.6);
@@ -440,8 +429,10 @@ export function buildBoss(kind) {
   for (const s of [-1, 1]) {
     add(head, sph(0.075, 10, 8), eyeM, s * 0.17, 0.06, 0.24);
     add(head, rb(0.24, 0.08, 0.1, 0.02), dark, s * 0.17, 0.2, 0.22, 1, 1, 1, 0, 0, -s * 0.4);
-    add(head, cone(0.1, 0.46, 8), bone, s * 0.23, 0.36, -0.02, 1, 1, 1, 0, 0, s * 0.5);
-    add(head, cone(0.06, 0.24, 7), bone, s * 0.32, 0.18, -0.02, 1, 1, 1, 0, 0, s * 1.0);
+    if (kind !== 2) {
+      add(head, cone(0.1, 0.46, 8), bone, s * 0.23, 0.36, -0.02, 1, 1, 1, 0, 0, s * 0.5);
+      add(head, cone(0.06, 0.24, 7), bone, s * 0.32, 0.18, -0.02, 1, 1, 1, 0, 0, s * 1.0);
+    }
   }
   const jaw = new THREE.Group();
   jaw.position.set(0, -0.16, 0.05);
@@ -469,6 +460,43 @@ export function buildBoss(kind) {
     add(fore, sph(0.26, 14, 10), lite, 0, -0.74, 0, 1.35, 1.15, 1.35);
     for (let i = 0; i < 3; i++) add(fore, cone(0.055, 0.16, 6), bone, (i - 1) * 0.12, -0.86, 0.16, 1, 1, 1, 0.5, 0, 0);
     arms.push({ sh, fore });
+  }
+
+  // The fortress boss is re-styled as a giant green motorcycle rider.
+  if (kind === 2) {
+    const bike = new THREE.Group();
+    const tire = M(0x10141a, 0.9, 0.08, 0.25);
+    const rubberEdge = M(0x3e4650, 0.6, 0.25, 0.5);
+    const chrome = M(0xb8c3ce, 0.24, 0.9, 1.1);
+    const red = MP(0xc51d32, 0.28, 0.55, 1.0);
+    const darkRed = M(0x5e1422, 0.38, 0.55, 0.8);
+    const addBike = (geo, mat, x, y, z, sx=1, sy=1, sz=1, rx=0, ry=0, rz=0) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.rotation.set(rx,ry,rz);
+      m.castShadow = true; m.receiveShadow = true; bike.add(m); return m;
+    };
+    for (const z of [-1.12, 1.12]) {
+      addBike(tor(0.52, 0.14, 18, 10), tire, 0, 0.62, z, 1, 1, 1, 0, Math.PI/2, 0);
+      addBike(tor(0.34, 0.045, 16, 8), rubberEdge, 0, 0.62, z, 1, 1, 1, 0, Math.PI/2, 0);
+      addBike(cyl(0.2, 0.2, 0.22, 16), chrome, 0, 0.62, z, 1, 1, 1, 0, 0, Math.PI/2);
+    }
+    addBike(cyl(0.07,0.07,1.9,10), darkRed, 0,0.96,0,1,1,1,Math.PI/2,0,0);
+    addBike(rb(0.78,0.66,1.15,0.16,4), red, 0,1.24,-0.02);
+    addBike(rb(0.72,0.44,0.72,0.12,4), M(0x27323c,0.4,0.7,0.8), 0,0.9,-0.04);
+    addBike(cyl(0.12,0.12,0.8,10), chrome, 0.44,0.82,-0.5,1,1,1,0,0,Math.PI/2);
+    addBike(cyl(0.12,0.12,0.8,10), chrome, -0.44,0.82,-0.5,1,1,1,0,0,Math.PI/2);
+    addBike(rb(0.66,0.2,0.52,0.08), M(0x171d25,0.32,0.35,0.8), 0,1.62,-0.6);
+    addBike(cyl(0.055,0.055,1.2,10), chrome, 0,1.54,1.0,1,1,1,Math.PI/2,0,0);
+    addBike(sph(0.2,12,8), M(0xffd54f,0.2,0.1,0.5,{emissive:0xff9a24,emissiveIntensity:1.7}), 0,1.36,1.44,1,0.7,0.55);
+    addBike(cyl(0.055,0.055,1.35,10), chrome, 0,1.95,0.78,0,0,Math.PI/2);
+    addBike(cyl(0.07,0.07,0.24,10), tire, -0.76,1.95,0.78,0,0,Math.PI/2);
+    addBike(cyl(0.07,0.07,0.24,10), tire, 0.76,1.95,0.78,0,0,Math.PI/2);
+    bike.position.set(0,0.05,0.38);
+    g.add(bike);
+    g.userData.motorcycle = bike;
+    add(head, sph(0.42,18,12), dark, 0,0.24,-0.02,1.25,0.95,1.18);
+    add(head, rb(0.67,0.16,0.12,0.045), red, 0,0.13,-0.23);
+    add(head, rb(0.55,0.20,0.08,0.035), eyeM, 0,0.02,0.26);
   }
 
   // legs
