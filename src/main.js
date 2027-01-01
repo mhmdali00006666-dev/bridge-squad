@@ -66,6 +66,15 @@ const stage = $('stage'), canvas = $('c');
 const ov = $('ov'), ovt = $('ovt'), ovs = $('ovs'), ovb = $('ovb'), ovh = $('ovh'), stars = $('stars');
 const flash = $('flash'), barF = $('barF'), hudL = $('hudL');
 const hudDv = $('hudD').querySelector('b'), pwEl = $('pw');
+const hudNv = $('hudN'), hudCv = $('hudC');
+let coinBalance = 0;
+try { coinBalance = Math.max(0, Number(localStorage.getItem('bridgeSquadCoins')) || 0); } catch {}
+function saveCoinBalance() {
+  try { localStorage.setItem('bridgeSquadCoins', String(coinBalance)); } catch {}
+}
+function updateCoinHud() {
+  if (hudCv) hudCv.textContent = 'COINS ' + fmtShort(coinBalance);
+}
 const toastEl = $('toast');
 let toastT = 0;
 function toast(msg) {
@@ -946,6 +955,17 @@ const soldiers = [];
 const enemies = [];
 const gates = [];
 const gateRows = [];
+const coinPickups = [];
+const COIN_MAX = 100;
+const coinMat = new THREE.MeshStandardMaterial({
+  color: 0xffd45a, roughness: 0.22, metalness: 0.82,
+  emissive: 0x7a4a08, emissiveIntensity: 0.5, envMapIntensity: 1.2,
+});
+const coinMesh = new THREE.InstancedMesh(new THREE.TorusGeometry(0.25, 0.075, 8, 16), coinMat, COIN_MAX);
+coinMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+coinMesh.frustumCulled = false; coinMesh.count = 0;
+scene.add(coinMesh);
+const coinM = new THREE.Matrix4(), coinQ = new THREE.Quaternion(), coinS = new THREE.Vector3(1,1,1), coinP = new THREE.Vector3();
 
 function addSoldiers(n, x, d, spread) {
   for (let i = 0; i < n && soldiers.length < MAXS; i++) {
@@ -1095,6 +1115,18 @@ function reset() {
     gateRows.push({ d, gates: pair, done: false });
   }
 
+  // Gold coin trails reward deliberate lane changes. Coins persist across
+  // retries and stages in this browser without requiring an account.
+  coinPickups.length = 0;
+  const coinLanes = [-5.0, -2.5, 0, 2.5, 5.0];
+  for (let row = 0; row < 12; row++) {
+    const d = 7.5 + row * 4.8;
+    for (let col = 0; col < coinLanes.length; col++) {
+      if (coinPickups.length >= COIN_MAX) break;
+      coinPickups.push({ x: coinLanes[col], d, taken: false, phase: Math.random() * TAU });
+    }
+  }
+
   // power-up pickups — fixed spots on the deck, one lane change away from the
   // gate conveyor so grabbing one is always a trade
   powerPickups.length = 0;
@@ -1137,6 +1169,7 @@ function reset() {
   danger.visible = false; crack.visible = false;
   lblSquad.last = null; lblEnemy.last = null;
   flash.style.opacity = 0;
+  updateCoinHud();
 }
 
 // ------------------------------------------------------------------ overlays
@@ -1165,7 +1198,16 @@ function startLevel(i) {
   sfx.click();
 }
 
-function startGame() { startLevel(0); }
+function startGame() {
+  startLevel(0);
+  // A user-initiated start can enter immersive mode; browsers may still require
+  // a direct gesture and are allowed to decline without blocking gameplay.
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  } catch {}
+}
 
 function nextStage() {
   if (levelIndex < LEVELS.length - 1) startLevel(levelIndex + 1);
@@ -1328,6 +1370,8 @@ function explodeBoss(b) {
   scene.remove(b.group);
   scene.remove(b.label.sp);
   if (b.kind === 2) {
+    coinBalance += 25; saveCoinBalance(); updateCoinHud();
+    popup('+25 COINS', X, 5.0, D + 1, '#ffe58a', '#694000', 2.0, 1.2, 1.4);
     timeScale = 0.32; slowT = 0.9;
     state = 'won';
     cheerK = 1;
@@ -1505,7 +1549,29 @@ function update(dt) {
     }
   }
 
-  // soldiers: formation + fire
+  // Gold coins are collected by any living member of the formation.
+  if (play) {
+    for (const c of coinPickups) {
+      if (c.taken) continue;
+      if (c.d < D - hd - 3) { c.taken = true; continue; }
+      for (const s of soldiers) {
+        if (s.dead) continue;
+        const dx = s.x - c.x, dd = s.d - c.d;
+        if (dx * dx + dd * dd < 1.45) {
+          c.taken = true;
+          coinBalance += 1;
+          saveCoinBalance(); updateCoinHud();
+          burst(c.x, 0.85, c.d, 7, 4, 2.6, 1.8, 0.38, 0.55, 0.22, -4, 1.2);
+          ring(c.x, c.d, 0.5, 1.15, 0.24, 0xffd45a);
+          popup('+1', c.x, 1.6, c.d, '#fff0a5', '#704000', 1.15, 0.45, 1.0);
+          sfx.gate(1);
+          break;
+        }
+      }
+    }
+  }
+
+  // soldiers: row-based formation + coordinated fire
   // nearest charging enemy ahead of the squad: while one is on top of the
   // formation the squad stops focusing a distant boss and shoots it down
   chargeThreat = 99;
@@ -1519,9 +1585,13 @@ function update(dt) {
   for (let i = 0; i < soldiers.length; i++) {
     const s = soldiers[i];
     if (s.dead) continue;
-    const r = cF * Math.sqrt(i), a = i * 2.39996323;
-    let tx = clamp(X + Math.cos(a) * r * kx, -DECK_HW + 0.35, DECK_HW - 0.35);
-    const td = D + Math.sin(a) * r * kd;
+    const cols = Math.min(10, Math.max(1, Math.ceil(Math.sqrt(soldiers.length * 0.85))));
+    const row = Math.floor(i / cols), col = i % cols;
+    const inRow = Math.min(cols, soldiers.length - row * cols);
+    const rowWidth = (inRow - 1) * 0.76;
+    let tx = clamp(X + col * 0.76 - rowWidth * 0.5, -DECK_HW + 0.55, DECK_HW - 0.55);
+    const rows = Math.ceil(soldiers.length / cols);
+    const td = D + ((rows - 1) * 0.5 - row) * 0.54;
     if (tx < CAGE_X + 2.25 && td > CAGE_D - 2.3 && td < CAGE_D + 2.3) tx = CAGE_X + 2.25;
     s.x += (tx - s.x) * follow;
     s.d += (td - s.d) * follow;
@@ -2016,10 +2086,10 @@ function syncVisuals(dt) {
     _bm.compose(_bp, _bq, _bs);
     bulletMesh.setMatrixAt(bn, _bm);
     if (p.foe) bulletColor.setRGB(3.2, p.big ? 1.3 : 0.5, 0.2);
-    else if (p.type === 0) bulletColor.setRGB(2.6, 2.1, 0.6);
-    else if (p.type === 1) bulletColor.setRGB(2.6, 0.5, 1.6);
-    else if (p.type === 2) bulletColor.setRGB(0.5, 2.0, 2.6);
-    else bulletColor.setRGB(2.6, 0.6, 2.2);
+    else if (p.type === 0) bulletColor.setRGB(0.75, 1.65, 3.2);
+    else if (p.type === 1) bulletColor.setRGB(0.45, 2.15, 3.3);
+    else if (p.type === 2) bulletColor.setRGB(1.4, 2.4, 3.4);
+    else bulletColor.setRGB(1.0, 1.9, 3.1);
     bulletMesh.setColorAt(bn, bulletColor);
     bn++;
   }
@@ -2162,6 +2232,18 @@ function syncVisuals(dt) {
     }
   }
 
+  // Coins are instanced and animated so long trails stay inexpensive on phones.
+  let coinCount = 0;
+  for (const c of coinPickups) {
+    if (c.taken || coinCount >= COIN_MAX) continue;
+    coinP.set(c.x, 0.76 + Math.sin(time * 4 + c.phase) * 0.13, -c.d);
+    coinQ.setFromEuler(new THREE.Euler(0, time * 2.7 + c.phase, 0));
+    coinM.compose(coinP, coinQ, coinS);
+    coinMesh.setMatrixAt(coinCount++, coinM);
+  }
+  coinMesh.count = coinCount;
+  coinMesh.instanceMatrix.needsUpdate = true;
+
   // labels
   const n = aliveN();
   const aliveEnemies = enemies.length;
@@ -2173,6 +2255,8 @@ function syncVisuals(dt) {
   const pillY = camRig === 0 ? 2.8 + hd * 0.3 : 3.2;
   lblSquad.sp.position.set(X, pillY + Math.sin(time * 2) * 0.06, -(D - hd - 0.6));
   drawPill(lblSquad, String(n), 'squad');
+  if (hudNv) hudNv.textContent = 'SQUAD ' + n;
+  updateCoinHud();
   lblEnemy.sp.visible = aliveEnemies > 0 && state === 'play';
   if (lblEnemy.sp.visible) {
     lblEnemy.sp.position.set(clamp(X, -4, 2), 3.4, -(Math.min(D + 9, HORDE_D0)));
@@ -2195,8 +2279,9 @@ function syncVisuals(dt) {
   }
   updatePowerHud();
 
-  // water time
-  world.waterMat.uniforms.uT.value = time;
+  // water and weather animation
+  if (world.update) world.update(dt, time, D);
+  else world.waterMat.uniforms.uT.value = time;
 
   // camera
   const sx = (Math.random() - 0.5) * shake * 1.2;
