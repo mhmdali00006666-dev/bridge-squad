@@ -956,7 +956,67 @@ const enemies = [];
 const gates = [];
 const gateRows = [];
 const coinPickups = [];
+const lootProps = [];
 const COIN_MAX = 100;
+const lootWood = new THREE.MeshStandardMaterial({ color:0x91602f, roughness:0.82, metalness:0.04 });
+const lootWoodLite = new THREE.MeshStandardMaterial({ color:0xc18a45, roughness:0.72, metalness:0.05 });
+const lootBand = new THREE.MeshStandardMaterial({ color:0x303944, roughness:0.4, metalness:0.82 });
+const lootBarrel = new THREE.MeshStandardMaterial({ color:0x9f2731, roughness:0.48, metalness:0.42 });
+const lootBarrelTop = new THREE.MeshStandardMaterial({ color:0xe6b94c, roughness:0.34, metalness:0.8 });
+const lootCrateGeo = new THREE.BoxGeometry(0.9,0.88,0.9);
+const lootBarrelGeo = new THREE.CylinderGeometry(0.42,0.42,0.92,14);
+function makeLootProp(kind,x,d) {
+  const group = new THREE.Group();
+  const add = (geo,mat,px,py,pz,rx=0,ry=0,rz=0) => {
+    const mesh = new THREE.Mesh(geo,mat);
+    mesh.position.set(px,py,pz); mesh.rotation.set(rx,ry,rz);
+    mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh); return mesh;
+  };
+  if (kind === 'barrel') {
+    add(lootBarrelGeo,lootBarrel,0,0.48,0);
+    add(new THREE.TorusGeometry(0.425,0.045,7,18),lootBarrelTop,0,0.22,0);
+    add(new THREE.TorusGeometry(0.425,0.045,7,18),lootBarrelTop,0,0.72,0);
+    add(new THREE.CylinderGeometry(0.12,0.12,0.035,12),lootBand,0,0.96,0);
+  } else {
+    add(lootCrateGeo,lootWood,0,0.46,0);
+    for (const side of [-1,1]) {
+      add(new THREE.BoxGeometry(0.12,0.98,0.97),lootWoodLite,side*0.31,0.46,0);
+      add(new THREE.BoxGeometry(0.98,0.12,0.97),lootWoodLite,0,0.46+side*0.31,0);
+    }
+    add(new THREE.BoxGeometry(0.96,0.10,0.96),lootBand,0,0.12,0);
+    add(new THREE.BoxGeometry(0.96,0.10,0.96),lootBand,0,0.80,0);
+  }
+  group.position.set(x,0,-d); scene.add(group);
+  return { kind,x,d,hp:kind==='barrel'?2:3,dead:false,group };
+}
+function damageLootProp(p, x, d) {
+  if (p.dead) return;
+  p.hp--;
+  burst(p.x,0.8,p.d,5,4,2.3,1.35,0.45,0.55,0.25,-4,1.1);
+  if (p.hp > 0) { p.group.rotation.z += 0.07; return; }
+  p.dead = true; p.group.visible = false;
+  if (p.kind === 'barrel') {
+    ring(p.x,p.d,0.4,4.8,0.5,0xff8a36);
+    burst(p.x,1.0,p.d,52,11,2.6,0.78,0.18,1.25,0.72,-5,3.2);
+    shake = Math.max(shake,0.42); sfx.boom();
+    for (const e of enemies) {
+      if (e.dead) continue;
+      const dx=e.x-p.x, dd=e.d-p.d;
+      if (dx*dx+dd*dd<18) killEnemy(e);
+    }
+    for (const b of bosses) {
+      if (!b.dead && b.active && (b.x-p.x)**2+(b.d-p.d)**2<18) hitBoss(b,420,p.x);
+    }
+    popup('BARREL!',p.x,2.8,p.d,'#ffd28b','#6e1c00',1.6,0.8,1.1);
+  } else {
+    ring(p.x,p.d,0.4,2.2,0.35,0xffd45a);
+    burst(p.x,0.9,p.d,25,7,2.4,1.5,0.48,0.9,0.38,-5,1.8);
+    popup('LOOT +5',p.x,2.2,p.d,'#ffe59a','#674000',1.5,0.8,1.1);
+    for (let i=0;i<5 && coinPickups.length<COIN_MAX;i++) {
+      coinPickups.push({x:p.x+(i-2)*0.48,d:p.d+0.45,taken:false,phase:Math.random()*TAU});
+    }
+  }
+}
 const coinMat = new THREE.MeshStandardMaterial({
   color: 0xffd45a, roughness: 0.22, metalness: 0.82,
   emissive: 0x7a4a08, emissiveIntensity: 0.5, envMapIntensity: 1.2,
@@ -1015,6 +1075,15 @@ function aimTarget(x, d) {
       if (dist < best) { best = dist; bx = e.x; bd = e.d; }
     }
   }
+  // Destructible side-lane containers can become targets when they are the
+  // nearest object on the shot line, making their rewards a deliberate detour.
+  for (const p of lootProps) {
+    if (p.dead) continue;
+    const dd = p.d - d;
+    if (dd < 0.5 || dd > RANGE) continue;
+    const dx = p.x - x, dist = dx * dx + dd * dd;
+    if (Math.abs(dx) < 1.25 && dist < best) { best = dist; bx = p.x; bd = p.d; boss = false; }
+  }
   return { x: bx, d: bd, boss };
 }
 function fire(x, d, type, canHitCage) {
@@ -1064,6 +1133,15 @@ function reset() {
   usingPowered = false;
   soldierR.meshes.forEach((m, i) => { m.material = solParts[i].mat; m.visible = true; });
   poweredR.meshes.forEach(m => { m.count = 0; });
+
+  // Rebuild the side-lane destructibles for this run.
+  for (const p of lootProps) scene.remove(p.group);
+  lootProps.length = 0;
+  for (const d of [18, 31, 45, 58]) {
+    lootProps.push(makeLootProp('crate', -5.25, d));
+    if (d === 18 || d === 45) lootProps.push(makeLootProp('barrel', 5.25, d + 4));
+    else lootProps.push(makeLootProp('crate', 5.25, d + 2));
+  }
 
   // horde grid
   for (let d = HORDE_D0; d <= HORDE_D1; d += HSP) {
@@ -1932,6 +2010,15 @@ function update(dt) {
       sfx.cageHit();
       burst(x1, rand(0.8, 2.6), CAGE_D - 1.75, 2, 4, 2.4, 2.0, 0.6, 0.7, 0.2);
       if (cage.hp <= 0) openCage();
+    }
+    // Wooden loot crates and explosive barrels occupy the outer lanes.
+    if (!dead) {
+      for (const p of lootProps) {
+        if (p.dead) continue;
+        if (Math.abs(x1-p.x) < 0.72 && d1 >= p.d-0.68 && d0 <= p.d+0.68) {
+          damageLootProp(p,x1,d1); dead = true; break;
+        }
+      }
     }
     // boss hit
     if (!dead) {
